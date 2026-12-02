@@ -228,8 +228,10 @@ class AuditoriaSeccionRepository
         }
         foreach ($this->filas("SELECT cm.tipo, cm.monto, cm.motivo, cm.creado_en, u.nombre AS usuario
                                FROM caja_movimiento cm JOIN usuario u ON u.id = cm.usuario_id WHERE cm.caja_id = ? ORDER BY cm.id", [$id]) as $m) {
-            $signo = $m['tipo'] === 'retiro' ? -1 : 1;
-            $ev[] = ['fecha' => $m['creado_en'], 'orden' => 1, 'tipo' => $m['tipo'], 'tipo_txt' => $m['tipo'] === 'retiro' ? 'Retiro / egreso' : 'Ingreso manual',
+            // Retiros y gastos pagados con la caja (cierre v2) restan efectivo; los ingresos suman.
+            $signo = $m['tipo'] === 'ingreso' ? 1 : -1;
+            $texto = ['retiro' => 'Retiro / egreso', 'gasto' => 'Gasto pagado con la caja', 'ingreso' => 'Ingreso manual'][$m['tipo']] ?? $m['tipo'];
+            $ev[] = ['fecha' => $m['creado_en'], 'orden' => 1, 'tipo' => $m['tipo'], 'tipo_txt' => $texto,
                      'importe' => $signo * (float) $m['monto'], 'efectivo' => $signo * (float) $m['monto'], 'metodo' => 'Efectivo',
                      'descripcion' => $m['motivo'] ?: '—', 'usuario' => $m['usuario'], 'ref' => null];
         }
